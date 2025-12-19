@@ -64,13 +64,11 @@ func maxChunks(data []int) int {
 
 	// создаем WaitGroup для синхронизации горутин
 	wg.Add(CHUNKS)
-
-	// мьютекс для безопасной записи в слайс (хотя каждая горутина пишет в свой индекс)
-	var mu sync.Mutex
+	errCh := make(chan error, CHUNKS)
 
 	// запускаем горутины для поиска максимума в каждом чанке
 	for i := 0; i < CHUNKS; i++ {
-		// ыычисляем начальный и конечный индексы для текущего чанка
+		// вычисляем начальный и конечный индексы для текущего чанка
 		start := i * chunkSize
 		end := (i + 1) * chunkSize
 
@@ -83,36 +81,27 @@ func maxChunks(data []int) int {
 		go func(chunk []int, chunkIndex int) {
 			defer wg.Done()
 
-			// находим максимум в текущем чанке
-			if len(chunk) == 0 {
-				maxValues[chunkIndex] = 0
+			chunkMax, err := maximum(chunk)
+			if err != nil {
+				// Если чанк пустой, устанавливаем 0
+				if err.Error() == "cannot find maximum in empty slice" {
+					maxValues[chunkIndex] = 0
+					return
+				}
+				// Для других ошибок отправляем в канал
+				errCh <- err
 				return
 			}
 
-			chunkMax := chunk[0]
-			for j := 1; j < len(chunk); j++ {
-				if chunk[j] > chunkMax {
-					chunkMax = chunk[j]
-				}
-			}
-
-			// записываем результат в слайс максимумов
-			mu.Lock()
 			maxValues[chunkIndex] = chunkMax
-			mu.Unlock()
 		}(data[start:end], i)
 	}
 
 	// ожидаем завершения всех горутин
 	wg.Wait()
 
-	// находим максимальное значение среди всех максимумов
+	// подводим результат под вывод int
 	overallMax := maxValues[0]
-	for i := 1; i < CHUNKS; i++ {
-		if maxValues[i] > overallMax {
-			overallMax = maxValues[i]
-		}
-	}
 
 	return overallMax
 }
