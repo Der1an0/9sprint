@@ -98,10 +98,16 @@ func maxChunks(data []int) int {
 	}
 
 	// ожидаем завершения всех горутин
-	wg.Wait()
-
+	go func() {
+		wg.Wait()
+		close(errCh)
+	}()
 	// подводим результат под вывод int
-	overallMax := maxValues[0]
+	overallMax, err := maximum(maxValues)
+	if err != nil {
+		// Если не удалось найти максимум в слайсе максимумов
+		return 0
+	}
 
 	return overallMax
 }
