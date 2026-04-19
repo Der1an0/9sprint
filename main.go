@@ -96,12 +96,8 @@ func maxChunks(data []int) int {
 			maxValues[chunkIndex] = chunkMax
 		}(data[start:end], i)
 	}
+	wg.Wait()
 
-	// ожидаем завершения всех горутин
-	go func() {
-		wg.Wait()
-		close(errCh)
-	}()
 	// подводим результат под вывод int
 	overallMax, err := maximum(maxValues)
 	if err != nil {
